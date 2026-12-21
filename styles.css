@@ -1,0 +1,65 @@
+.workspace-leaf-content[data-type="continuous-daily-notes"] > .cdn-scroll {
+  overflow-y: auto;
+  padding: var(--file-margins);
+  font-family: var(--font-text);
+  font-size: var(--font-text-size);
+  line-height: var(--line-height-normal);
+}
+.cdn-list {
+  max-width: var(--file-line-width, 700px);
+  margin: 0 auto;
+  padding: 0 18px 3em;
+}
+.cdn-day {
+  padding: 0 0 1.5em;
+}
+.cdn-day + .cdn-day {
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 1.5em;
+}
+.cdn-day .cdn-date {
+  display: block;
+  margin: 0 0 1em;
+  color: var(--inline-title-color, var(--text-normal));
+  text-decoration: none;
+  font-size: var(--inline-title-size, 1.8em);
+  font-weight: var(--inline-title-weight, 700);
+}
+.cdn-day .cdn-date:hover {
+  color: var(--text-accent);
+}
+.cdn-host {
+  height: 14em;
+}
+.cdn-host > .workspace-leaf-content > .view-header,
+.cdn-host .cm-sizer > .inline-title {
+  display: none;
+}
+.cdn-host > .workspace-leaf-content,
+.cdn-host > .workspace-leaf-content > .view-content,
+.cdn-host .markdown-source-view.mod-cm6,
+.cdn-host .markdown-source-view.mod-cm6 .cm-editor,
+.cdn-host .markdown-source-view.mod-cm6 .cm-scroller,
+.cdn-host .markdown-source-view.mod-cm6 .cm-sizer {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding: 0;
+  flex: none;
+}
+.cdn-host .markdown-source-view.mod-cm6 .cm-sizer {
+  width: 100%;
+}
+.cdn-host .markdown-source-view.mod-cm6 .cm-content {
+  padding-bottom: 0 !important;
+  min-height: 1.6em;
+}
+.cdn-host .markdown-source-view.mod-cm6 .cm-scroller {
+  padding: 0 !important;
+}
+.workspace-ribbon .cdn-integrated {
+  display: none !important;
+}
+.cdn-host .cm-sizer > .embedded-backlinks {
+  margin-top: 1.5em;
+}
