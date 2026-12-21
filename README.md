@@ -48,4 +48,4 @@ This plugin uses undocumented Obsidian editor, command, ribbon and backlink APIs
 
 Use Node 24 or later. Run `npm ci`, `npm test` and `npm run build`. Copy the three plugin files into a test vault and reload the plugin.
 
-You can download, install and use Continuous Daily Notes in your vaults. The bundled [obsidian-daily-notes-interface](https://github.com/liamcain/obsidian-daily-notes-interface) library is distributed under its [MIT license](THIRD_PARTY_NOTICES.txt).
+Continuous Daily Notes is available under the [MIT License](LICENSE). The bundled [obsidian-daily-notes-interface](https://github.com/liamcain/obsidian-daily-notes-interface) library is distributed under its [MIT license](THIRD_PARTY_NOTICES.txt).
