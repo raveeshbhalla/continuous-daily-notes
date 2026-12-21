@@ -92,3 +92,28 @@ export function initialFolds(headings: Heading[], lines: number) {
   finish(lines - 1);
   return { folds, lines };
 }
+
+export function defaultViewEnabled(data: unknown): boolean {
+  return typeof data === "object" &&
+    data !== null &&
+    "useDefault" in data &&
+    typeof data.useDefault === "boolean"
+    ? data.useDefault
+    : true;
+}
+
+// A date format such as YYYY/MM/DD needs exactly two subfolder levels.
+// Don't descend into the rest of the vault for a flat filename format.
+export function* dailyCandidates<T>(
+  root: { children: T[] },
+  format: string,
+  isFolder: (entry: T) => entry is T & { children: T[] },
+): Generator<T> {
+  function* walk(folder: { children: T[] }, depth: number): Generator<T> {
+    for (const entry of folder.children) {
+      if (depth === 0) yield entry;
+      else if (isFolder(entry)) yield* walk(entry, depth - 1);
+    }
+  }
+  yield* walk(root, format.split("/").length - 1);
+}

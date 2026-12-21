@@ -1,6 +1,6 @@
 {
   "name": "continuous-daily-notes",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
@@ -11,7 +11,7 @@
     "esbuild": "^0.28.2",
     "obsidian": "^1.16.0",
     "prettier": "^3.10.3",
-    "typescript": "^7.1.2"
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "obsidian-daily-notes-interface": "^0.9.5"

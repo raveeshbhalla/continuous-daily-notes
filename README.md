@@ -10,6 +10,8 @@ Open today's note in Obsidian, then scroll down to yesterday and earlier days. E
 
 ## Install
 
+Requires Obsidian 1.7.2 or later. The plugin uses your Daily Notes shortcut and assigns no shortcut of its own.
+
 1. Open the [Obsidian Community listing](https://community.obsidian.md/plugins/continuous-daily-notes) and select **Add to Obsidian**. If the button is disabled, use the [ZIP instructions](#install-from-a-zip) below.
 2. In Obsidian, select **Install**, then **Enable**.
 3. In **Settings → Core plugins**, enable **Daily notes**. Check your daily note folder, date format and optional template. If you use Periodic Notes with daily notes enabled, the timeline uses those settings.
@@ -43,11 +45,15 @@ Mobile support is experimental. To sync an installed copy through [Obsidian Sync
 
 ## Compatibility and memory
 
+The timeline looks for filenames in your configured daily folder at the depth specified by the date format. For example, `YYYY-MM-DD` checks just that folder, while `YYYY/MM/DD` checks two levels below it.
+
 The timeline keeps a file reference, date link and height placeholder for each matching day. Only visible rows request editors. At most two editors load concurrently. Scrolling away saves and closes the editor, which can reset undo history and cursor position.
 
 This plugin uses undocumented Obsidian editor, command, ribbon and backlink APIs. Future Obsidian versions may change them. If the core integration is unavailable, use the standalone command. Third-party commands that expect a normal Markdown tab may behave differently in the feed.
 
 ## Development
+
+See the [contributing guide](CONTRIBUTING.md) for test and release instructions.
 
 Use Node 24 or later. Run `npm ci`, `npm test` and `npm run build`. Copy the three plugin files into a test vault and reload the plugin.
 

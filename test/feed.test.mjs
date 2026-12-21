@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { timeline, Viewport, initialFolds } from "../feed.ts";
+import {
+  timeline,
+  Viewport,
+  initialFolds,
+  defaultViewEnabled,
+  dailyCandidates,
+} from "../feed.ts";
 
 test("dates descend, skipping gaps and future entries", () => {
   assert.deepEqual(
@@ -99,4 +105,45 @@ test("settings updates reach only editors still mounted", async () => {
   assert.deepEqual(updated, [2, 3]);
   await viewport.clear();
   viewport.forEachMounted(() => assert.fail("editor retained after closing"));
+});
+
+test("invalid saved preferences use the default while explicit opt-outs survive", () => {
+  for (const data of [
+    null,
+    undefined,
+    42,
+    {},
+    { useDefault: "false" },
+    { useDefault: 0 },
+  ])
+    assert.equal(defaultViewEnabled(data), true);
+  assert.equal(defaultViewEnabled({ useDefault: false }), false);
+  assert.equal(defaultViewEnabled({ useDefault: true }), true);
+});
+
+test("flat note formats never read unrelated subfolders", () => {
+  const unrelated = {
+    get children() {
+      throw Error("unexpected folder traversal");
+    },
+  };
+  const root = { children: ["2026-12-18.md", unrelated] };
+  const entries = [
+    ...dailyCandidates(root, "YYYY-MM-DD", (v) => typeof v === "object"),
+  ];
+  assert.deepEqual(
+    entries.filter((v) => typeof v === "string"),
+    ["2026-12-18.md"],
+  );
+});
+
+test("nested filenames look only at the configured depth", () => {
+  const isFolder = (v) => typeof v === "object";
+  const root = {
+    children: ["flat.md", { children: ["year.md", { children: ["day.md"] }] }],
+  };
+  const files = (format) =>
+    [...dailyCandidates(root, format, isFolder)].filter((v) => !isFolder(v));
+  assert.deepEqual(files("YYYY/MM/DD"), ["day.md"]);
+  assert.deepEqual(files("YYYY/MM-DD"), ["year.md"]);
 });

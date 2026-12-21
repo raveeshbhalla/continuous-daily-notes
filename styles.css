@@ -29,7 +29,10 @@
   color: var(--text-accent);
 }
 .cdn-host {
-  height: 14em;
+  height: var(--cdn-placeholder-height, 14em);
+}
+.cdn-host.cdn-mounted {
+  height: auto;
 }
 .cdn-host > .workspace-leaf-content > .view-header,
 .cdn-host .cm-sizer > .inline-title {
@@ -51,14 +54,17 @@
   width: 100%;
 }
 .cdn-host .markdown-source-view.mod-cm6 .cm-content {
-  padding-bottom: 0 !important;
   min-height: 1.6em;
 }
-.cdn-host .markdown-source-view.mod-cm6 .cm-scroller {
-  padding: 0 !important;
+.cdn-scroll
+  .cdn-host
+  .markdown-source-view.mod-cm6
+  > .cm-editor
+  > .cm-scroller {
+  padding: 0;
 }
-.workspace-ribbon .cdn-integrated {
-  display: none !important;
+.workspace-ribbon .side-dock-ribbon-action.cdn-integrated {
+  display: none;
 }
 .cdn-host .cm-sizer > .embedded-backlinks {
   margin-top: 1.5em;
@@ -66,7 +72,11 @@
 
 /* The feed already centers the readable column. Minimal otherwise centers
    each editor line and the backlinks panel a second time. */
-.cdn-host .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller > .cm-sizer {
+.cdn-host
+  .markdown-source-view.mod-cm6
+  > .cm-editor
+  > .cm-scroller
+  > .cm-sizer {
   --max-width: 100%;
   --line-width: 100%;
   --content-line-width: 100%;

@@ -1,13 +1,14 @@
 import {
   MarkdownView,
   ItemView,
-  moment as obsidianMoment,
+  moment,
   normalizePath,
   Notice,
   Plugin,
   PluginSettingTab,
   Setting,
   TFile,
+  TFolder,
   WorkspaceLeaf,
 } from "obsidian";
 import {
@@ -15,9 +16,14 @@ import {
   createDailyNote,
   getDailyNoteSettings,
 } from "obsidian-daily-notes-interface";
-import { timeline, Viewport, initialFolds } from "./feed";
+import {
+  timeline,
+  Viewport,
+  initialFolds,
+  defaultViewEnabled,
+  dailyCandidates,
+} from "./feed";
 
-const moment = obsidianMoment as unknown as typeof import("moment");
 const VIEW = "continuous-daily-notes";
 
 export default class ContinuousNotes extends Plugin {
@@ -31,7 +37,7 @@ export default class ContinuousNotes extends Plugin {
   };
 
   async onload() {
-    this.useDefault = (await this.loadData())?.useDefault ?? true;
+    this.useDefault = defaultViewEnabled(await this.loadData());
     const open = () => this.openToday();
     this.registerView(VIEW, (leaf) => new Feed(leaf, open));
     this.standalone = this.addRibbonIcon(
@@ -42,7 +48,6 @@ export default class ContinuousNotes extends Plugin {
     this.addCommand({
       id: "open-today",
       name: "Open at today",
-      hotkeys: [{ modifiers: ["Mod", "Ctrl"], key: "T" }],
       callback: open,
     });
     this.addSettingTab(new DailyViewSettings(this));
@@ -114,7 +119,7 @@ export default class ContinuousNotes extends Plugin {
     try {
       if (!appHasDailyNotesPluginLoaded())
         throw new Error("Enable Daily Notes or Periodic Notes first.");
-      const { folder, format } = getDailyNoteSettings();
+      const { folder, format = "YYYY-MM-DD" } = getDailyNoteSettings();
       const now = moment();
       const path = normalizePath(
         [folder, now.format(format) + ".md"].filter(Boolean).join("/"),
@@ -143,20 +148,34 @@ class DailyViewSettings extends PluginSettingTab {
   constructor(private notes: ContinuousNotes) {
     super(notes.app, notes);
   }
+  getSettingDefinitions() {
+    return [
+      {
+        name: "Use continuous view as default daily notes view",
+        desc: "Open the timeline from the Daily Notes command, its shortcut and its ribbon icon. Clicking a file still opens that note normally.",
+        render: (setting: Setting) => {
+          setting.addToggle((toggle) =>
+            toggle.setValue(this.notes.useDefault).onChange(async (value) => {
+              this.notes.useDefault = value;
+              this.notes.syncIntegration();
+              await this.notes.saveData({ useDefault: value });
+            }),
+          );
+        },
+      },
+    ];
+  }
+
+  // Obsidian before 1.13 renders the same controls through display().
   display() {
     this.containerEl.empty();
-    new Setting(this.containerEl)
-      .setName("Use continuous view as default daily notes view")
-      .setDesc(
-        "Open the timeline from the Daily Notes command, its shortcut and its ribbon icon. Clicking a file still opens that note normally.",
-      )
-      .addToggle((toggle) =>
-        toggle.setValue(this.notes.useDefault).onChange(async (value) => {
-          this.notes.useDefault = value;
-          this.notes.syncIntegration();
-          await this.notes.saveData({ useDefault: value });
-        }),
+    for (const definition of this.getSettingDefinitions()) {
+      definition.render(
+        new Setting(this.containerEl)
+          .setName(definition.name)
+          .setDesc(definition.desc),
       );
+    }
   }
 }
 
@@ -192,8 +211,10 @@ class Feed extends ItemView {
         await view.save();
       const host = row.querySelector<HTMLElement>(".cdn-host")!;
       const height = host.getBoundingClientRect().height;
-      if (height) host.style.height = height + "px";
+      if (height)
+        host.setCssProps({ "--cdn-placeholder-height": height + "px" });
       await view.close();
+      host.removeClass("cdn-mounted");
       host.empty();
     },
     report,
@@ -279,12 +300,31 @@ class Feed extends ItemView {
       new Notice("Enable Daily Notes or Periodic Notes first.");
       return;
     }
-    const { folder, format } = getDailyNoteSettings();
-    const prefix = folder && folder !== "/" ? normalizePath(folder) + "/" : "";
+    const { folder, format = "YYYY-MM-DD" } = getDailyNoteSettings();
+    const root =
+      folder && folder !== "/"
+        ? this.app.vault.getFolderByPath(normalizePath(folder))
+        : this.app.vault.getRoot();
+    if (!root) {
+      this.list.createEl("p", {
+        text: "Daily notes folder not found. Check your Daily Notes settings.",
+      });
+      return;
+    }
+    const prefix = root.isRoot() ? "" : root.path + "/";
     const today = moment().startOf("day").valueOf();
     const items = [];
-    for (const file of this.app.vault.getMarkdownFiles()) {
-      if (!file.path.startsWith(prefix) || file === todayFile) continue;
+    for (const file of dailyCandidates(
+      root,
+      format,
+      (entry) => entry instanceof TFolder,
+    )) {
+      if (
+        !(file instanceof TFile) ||
+        file.extension !== "md" ||
+        file === todayFile
+      )
+        continue;
       const relative = file.path.slice(prefix.length, -3);
       const date = moment(relative, format, true);
       if (date.isValid() && date.format(format) === relative)
@@ -355,7 +395,26 @@ class Feed extends ItemView {
         }
         this.visited.add(file);
       }
-      host.style.height = "auto";
+      // A standalone editor reserves inline space to scroll past the end.
+      // The timeline already provides the scrolling surface.
+      const content = view.contentEl.querySelector<HTMLElement>(".cm-content");
+      if (content) {
+        const trimPadding = () => {
+          if (
+            content.style.paddingBottom &&
+            content.style.paddingBottom !== "0px"
+          )
+            content.style.removeProperty("padding-bottom");
+        };
+        const observer = new MutationObserver(trimPadding);
+        observer.observe(content, {
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+        view.register(() => observer.disconnect());
+        trimPadding();
+      }
+      host.addClass("cdn-mounted");
       return view;
     } catch (err) {
       await view.close?.();
