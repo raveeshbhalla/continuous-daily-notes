@@ -63,3 +63,19 @@
 .cdn-host .cm-sizer > .embedded-backlinks {
   margin-top: 1.5em;
 }
+
+/* The feed already centers the readable column. Minimal otherwise centers
+   each editor line and the backlinks panel a second time. */
+.cdn-host .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller > .cm-sizer {
+  --max-width: 100%;
+  --line-width: 100%;
+  --content-line-width: 100%;
+  --content-margin: 0px;
+  --content-margin-start: 0px;
+  max-width: 100%;
+  margin-inline: 0;
+}
+.cdn-host .embedded-backlinks .tree-item-self:not(.search-result-file-title),
+.cdn-host .embedded-backlinks .search-empty-state {
+  padding-inline-start: 0;
+}

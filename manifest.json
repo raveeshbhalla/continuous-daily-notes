@@ -1,7 +1,7 @@
 {
   "id": "continuous-daily-notes",
   "name": "Continuous Daily Notes",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "minAppVersion": "1.6.0",
   "description": "Open today's note and scroll through earlier entries in one tab.",
   "author": "Raveesh",
