@@ -1,42 +1,45 @@
 # Continuous Daily Notes
 
-Open today's note in Obsidian and scroll down to yesterday, then the day before. Edit any day in Live Preview. Each note stays in its own Markdown file.
+Open today's note in Obsidian, then scroll down to yesterday and earlier days. Edit any entry in Live Preview without leaving the timeline. Each day stays in its own Markdown file.
 
-[Download the latest release](https://github.com/raveeshbhalla/continuous-daily-notes/releases/latest) · [Installation](#install) · [20-second demo](integration-demo.mp4)
+[**View on Obsidian Community**](https://community.obsidian.md/plugins/continuous-daily-notes) · [**Download ZIP**](https://github.com/raveeshbhalla/continuous-daily-notes/releases/latest/download/continuous-daily-notes.zip) · [Installation](#install)
 
-![Three days of sample notes in the continuous view](preview.png)
+![20-second demo showing the Daily Notes shortcut, scrolling through a fictional garden journal and returning to today](./integration-demo.gif)
+
+[Watch the video](./integration-demo.mp4) · The demo and screenshots use a fictional community garden journal. Control-T is the demo vault's shortcut. Your existing Daily Notes shortcut stays the same.
 
 ## Install
 
-Enable **Daily notes** under **Settings → Core plugins** and check the folder, date format and template. The plugin also reads enabled daily settings from Periodic Notes. This early release is distributed through GitHub. It has been tested on desktop Obsidian. Mobile support is experimental.
+1. Open the [Obsidian Community listing](https://community.obsidian.md/plugins/continuous-daily-notes) and select **Add to Obsidian**. If the button is disabled, use the [ZIP instructions](#install-from-a-zip) below.
+2. In Obsidian, select **Install**, then **Enable**.
+3. In **Settings → Core plugins**, enable **Daily notes**. Check your daily note folder, date format and optional template. If you use Periodic Notes with daily notes enabled, the timeline uses those settings.
+4. Run **Continuous Daily Notes: Open at today** from the command palette.
 
-### With BRAT
+### Install from a ZIP
 
-1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat) from **Settings → Community plugins**.
-2. In BRAT settings, add a beta plugin using the repository below and select the latest release.
+1. Download [continuous-daily-notes.zip](https://github.com/raveeshbhalla/continuous-daily-notes/releases/latest/download/continuous-daily-notes.zip). Use this release asset because GitHub's source archive lacks the compiled plugin.
+2. Extract the folder into your vault's `.obsidian/plugins/` directory. You should see `main.js`, `manifest.json` and `styles.css` together inside `.obsidian/plugins/continuous-daily-notes/`.
+3. Restart Obsidian and enable **Continuous Daily Notes** under **Settings → Community plugins**. To update manually, replace those three files and reload the plugin.
 
-   ```text
-   https://github.com/raveeshbhalla/continuous-daily-notes
-   ```
-
-3. Check that **Continuous Daily Notes** is enabled under **Community plugins**.
-
-### Manual installation
-
-1. Download [continuous-daily-notes.zip](https://github.com/raveeshbhalla/continuous-daily-notes/releases/latest/download/continuous-daily-notes.zip) from the release assets. The GitHub source archive lacks the compiled plugin.
-2. Extract the folder into your vault's `.obsidian/plugins/` directory. Check that `.obsidian/plugins/continuous-daily-notes/main.js` exists alongside `manifest.json` and `styles.css`.
-3. Restart Obsidian and enable **Continuous Daily Notes** under **Settings → Community plugins**. To update, replace those three files and reload the plugin.
-
-### Mobile
-
-Try BRAT on your phone, or use [Obsidian Sync](https://obsidian.md/help/sync/settings) with the same vault and configuration folder. On both devices, under **Settings → Sync → Vault configuration sync**, enable **Installed community plugin list** and **Active community plugin list**. These switches apply to all community plugins. Let the desktop finish syncing, then let the phone download the changes and restart Obsidian. Use the command palette to open **Continuous Daily Notes: Open at today**.
+If you already use [BRAT](https://github.com/TfTHacker/obsidian42-brat), add `raveeshbhalla/continuous-daily-notes` as a beta plugin and select the latest release.
 
 ## Use the timeline
 
-- Run **Daily notes: Open today's daily note** or use your usual shortcut or calendar button. Today's note is created if missing. Older entries appear newest first, skipping missing days. Only paths matching your configured date format are included.
-- Type directly in a note to edit it. Obsidian autosaves each file. Use the chevrons to fold sections. Click a date to open the file in a regular tab.
-- Enable **Backlink in document** in the core Backlinks settings to see [each day's linked and unlinked mentions](backlinks.png).
-- To restore the original Daily Notes command and ribbon button, turn off **Use continuous view as default daily notes view** in this plugin's settings. Your shortcut assignments stay unchanged. The standalone **Open at today** command remains available, including Command-Control-T on macOS.
+- **Jump to today** with your usual Daily Notes shortcut, calendar button or **Daily notes: Open today's daily note** command. The plugin creates today's note if needed and skips missing dates as you scroll back.
+- **Edit in place** by clicking in any note. Obsidian autosaves each file. Click a chevron to fold a heading or a date to open that file in its own tab.
+- **Keep the original Daily Notes view** by turning off **Use continuous view as default daily notes view** in the plugin settings. The standalone **Open at today** command still opens the timeline.
+
+![Daily notes with a greenhouse update and folded headings for the seed swap and orchard](./preview.png)
+
+### Backlinks for each day
+
+Enable **Backlink in document** in the core Backlinks settings. Linked and unlinked mentions appear beneath the day they reference.
+
+![The May 14 note shows a backlink from the garden's planting calendar](./backlinks.png)
+
+## Mobile
+
+Mobile support is experimental. To sync an installed copy through [Obsidian Sync](https://obsidian.md/help/sync/settings), use the same vault and configuration folder on both devices. Under **Settings → Sync → Vault configuration sync**, enable **Installed community plugin list** and **Active community plugin list** on both devices. These switches affect all community plugins. Let the changes sync, restart Obsidian on your phone and open the timeline from the command palette.
 
 ## Compatibility and memory
 
