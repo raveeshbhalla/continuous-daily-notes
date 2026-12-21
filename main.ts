@@ -24,6 +24,13 @@ import {
   dailyCandidates,
 } from "./feed";
 
+// Obsidian exports the callable Moment factory. With esModuleInterop,
+// its namespace declaration loses the call signature.
+type DateFactory = (
+  input?: string,
+  format?: string,
+  strict?: boolean,
+) => import("moment").Moment;
 const VIEW = "continuous-daily-notes";
 
 export default class ContinuousNotes extends Plugin {
@@ -120,7 +127,7 @@ export default class ContinuousNotes extends Plugin {
       if (!appHasDailyNotesPluginLoaded())
         throw new Error("Enable Daily Notes or Periodic Notes first.");
       const { folder, format = "YYYY-MM-DD" } = getDailyNoteSettings();
-      const now = moment();
+      const now = (moment as unknown as DateFactory)();
       const path = normalizePath(
         [folder, now.format(format) + ".md"].filter(Boolean).join("/"),
       );
@@ -312,7 +319,7 @@ class Feed extends ItemView {
       return;
     }
     const prefix = root.isRoot() ? "" : root.path + "/";
-    const today = moment().startOf("day").valueOf();
+    const today = (moment as unknown as DateFactory)().startOf("day").valueOf();
     const items = [];
     for (const file of dailyCandidates(
       root,
@@ -326,7 +333,7 @@ class Feed extends ItemView {
       )
         continue;
       const relative = file.path.slice(prefix.length, -3);
-      const date = moment(relative, format, true);
+      const date = (moment as unknown as DateFactory)(relative, format, true);
       if (date.isValid() && date.format(format) === relative)
         items.push({ day: date.startOf("day").valueOf(), file });
     }
