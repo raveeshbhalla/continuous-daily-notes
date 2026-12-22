@@ -22,6 +22,9 @@ import {
   initialFolds,
   defaultViewEnabled,
   dailyCandidates,
+  dailySource,
+  DailySource,
+  plainDayClick,
 } from "./feed";
 
 // Obsidian exports the callable Moment factory. With esModuleInterop,
@@ -31,11 +34,148 @@ type DateFactory = (
   format?: string,
   strict?: boolean,
 ) => import("moment").Moment;
+type Day = import("moment").Moment;
+type CalendarPlus = {
+  options?: { daily?: unknown };
+  ensureCalendarView?: () => Promise<{
+    openOrCreateDailyNote?: (date: Day, ctrl: boolean) => Promise<void>;
+  } | null>;
+};
+type CalendarEvents = {
+  on(
+    name: "calendar-plus:open",
+    callback: (sources: unknown[]) => void,
+  ): import("obsidian").EventRef;
+};
+function notePath(source: DailySource, date: Day) {
+  const name = date.format(source.format);
+  return normalizePath(
+    [
+      source.folder,
+      source.calendar && name.endsWith(".md") ? name : name + ".md",
+    ]
+      .filter(Boolean)
+      .join("/"),
+  );
+}
 const VIEW = "continuous-daily-notes";
 
 export default class ContinuousNotes extends Plugin {
   private opening = false;
   useDefault = true;
+  preferCalendar = false;
+  private pending?: { path: string; expires: number; source: DailySource };
+
+  private calendar() {
+    return (
+      this.app as typeof this.app & {
+        plugins?: { getPlugin(id: "calendar-plus"): CalendarPlus | undefined };
+      }
+    ).plugins?.getPlugin("calendar-plus");
+  }
+
+  private source() {
+    return dailySource(
+      appHasDailyNotesPluginLoaded() ? getDailyNoteSettings() : undefined,
+      this.calendar()?.options?.daily,
+      this.preferCalendar,
+    );
+  }
+
+  async saveOptions() {
+    await this.saveData({
+      useDefault: this.useDefault,
+      preferCalendar: this.preferCalendar,
+    });
+  }
+
+  private calendarClickSource() {
+    const source = this.source();
+    if (source?.calendar) return source;
+    const calendar = dailySource(
+      undefined,
+      this.calendar()?.options?.daily,
+      true,
+    );
+    if (
+      calendar &&
+      source &&
+      source.format === calendar.format &&
+      normalizePath(source.folder || "/") ===
+        normalizePath(calendar.folder || "/")
+    )
+      return calendar;
+  }
+
+  private bindCalendar() {
+    // Calendar Plus merges metadata into each date cell, including adjacent months.
+    const events = this.app.workspace as typeof this.app.workspace &
+      CalendarEvents;
+    this.registerEvent(
+      events.on("calendar-plus:open", (sources) => {
+        if (Array.isArray(sources))
+          sources.push({
+            getDailyMetadata: (date: Day) =>
+              Promise.resolve({
+                dataAttributes: { "data-cdn-day": date.format("YYYY-MM-DD") },
+              }),
+          });
+      }),
+    );
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      const cell = target?.closest?.<HTMLElement>(
+        '.workspace-leaf-content[data-type="calendar-plus-view"] .day[data-cdn-day]',
+      );
+      if (!cell) return;
+      this.pending = undefined;
+      if (!this.useDefault || !plainDayClick(event)) return;
+      const source = this.calendarClickSource();
+      if (!source?.calendar || !cell.dataset.cdnDay) return;
+      const day = (moment as unknown as DateFactory)(
+        cell.dataset.cdnDay,
+        "YYYY-MM-DD",
+        true,
+      );
+      if (!day.isValid()) return;
+      const path = notePath(source, day);
+      const file = this.app.vault.getFileByPath(path);
+      if (!file) {
+        // Leave creation, templates and confirmation to Calendar Plus.
+        this.expectCreation(path, source);
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void this.showFeed(file, source).catch(report);
+    };
+    this.registerDomEvent(activeDocument, "click", onClick, true);
+    this.registerEvent(
+      this.app.workspace.on("window-open", (_win, popup) => {
+        this.registerDomEvent(popup.document, "click", onClick, true);
+      }),
+    );
+    this.registerEvent(
+      this.app.workspace.on("file-open", (file) => {
+        const pending = this.pending;
+        if (!file || !pending) return;
+        const source = this.calendarClickSource();
+        this.pending = undefined;
+        if (
+          file.path !== pending.path ||
+          Date.now() > pending.expires ||
+          source?.folder !== pending.source.folder ||
+          source.format !== pending.source.format
+        )
+          return;
+        void this.showFeed(file, pending.source).catch(report);
+      }),
+    );
+  }
+
+  private expectCreation(path: string, source: DailySource) {
+    this.pending = { path, source, expires: Date.now() + 60000 };
+  }
   private standalone!: HTMLElement;
   private binding?: {
     command: CoreCommand;
@@ -44,9 +184,19 @@ export default class ContinuousNotes extends Plugin {
   };
 
   async onload() {
-    this.useDefault = defaultViewEnabled(await this.loadData());
+    const data: unknown = await this.loadData();
+    this.useDefault = defaultViewEnabled(data);
+    this.preferCalendar =
+      !!data &&
+      typeof data === "object" &&
+      "preferCalendar" in data &&
+      data.preferCalendar === true;
+    this.bindCalendar();
     const open = () => this.openToday();
-    this.registerView(VIEW, (leaf) => new Feed(leaf, open));
+    this.registerView(
+      VIEW,
+      (leaf) => new Feed(leaf, open, () => this.source()),
+    );
     this.standalone = this.addRibbonIcon(
       "calendar-days",
       "Open continuous daily notes",
@@ -124,28 +274,42 @@ export default class ContinuousNotes extends Plugin {
     if (this.opening) return;
     this.opening = true;
     try {
-      if (!appHasDailyNotesPluginLoaded())
-        throw new Error("Enable Daily Notes or Periodic Notes first.");
-      const { folder, format = "YYYY-MM-DD" } = getDailyNoteSettings();
+      const source = this.source();
+      if (!source)
+        throw new Error(
+          "Enable daily notes in Calendar Plus, Daily Notes or Periodic Notes. Check the selected source.",
+        );
       const now = (moment as unknown as DateFactory)();
-      const path = normalizePath(
-        [folder, now.format(format) + ".md"].filter(Boolean).join("/"),
-      );
-      const file =
-        this.app.vault.getFileByPath(path) ?? (await createDailyNote(now));
+      const path = notePath(source, now);
+      const existing = this.app.vault.getFileByPath(path);
+      if (!existing && source.calendar) {
+        const view = await this.calendar()?.ensureCalendarView?.();
+        if (!view?.openOrCreateDailyNote)
+          throw new Error(
+            "Create today's note in Calendar Plus, then reopen the timeline.",
+          );
+        this.expectCreation(path, source);
+        await view.openOrCreateDailyNote(now, false);
+        return;
+      }
+      const file = existing ?? (await createDailyNote(now));
       if (!file) throw new Error("Could not open today's note.");
-      const ws = this.app.workspace;
-      const leaf = ws.getLeavesOfType(VIEW)[0] ?? ws.getLeaf("tab");
-      if (leaf.view.getViewType() !== VIEW)
-        await leaf.setViewState({ type: VIEW, active: true });
-      await ws.revealLeaf(leaf);
-      ws.setActiveLeaf(leaf, { focus: true });
-      if (leaf.view instanceof Feed) await leaf.view.top(file);
+      await this.showFeed(file, source);
     } catch (err) {
       new Notice(String(err));
     } finally {
       this.opening = false;
     }
+  }
+
+  private async showFeed(file: TFile, source: DailySource) {
+    const ws = this.app.workspace;
+    const leaf = ws.getLeavesOfType(VIEW)[0] ?? ws.getLeaf("tab");
+    if (leaf.view.getViewType() !== VIEW)
+      await leaf.setViewState({ type: VIEW, active: true });
+    await ws.revealLeaf(leaf);
+    ws.setActiveLeaf(leaf, { focus: true });
+    if (leaf.view instanceof Feed) await leaf.view.top(file, source);
   }
 }
 
@@ -159,16 +323,29 @@ class DailyViewSettings extends PluginSettingTab {
     return [
       {
         name: "Use continuous view as default daily notes view",
-        desc: "Open the timeline from the Daily Notes command, its shortcut and its ribbon icon. Clicking a file still opens that note normally.",
+        desc: "Open the timeline from the Daily Notes command, its shortcut and its ribbon icon, or a matching Calendar Plus date. Clicking a file still opens that note normally.",
         render: (setting: Setting) => {
           setting.addToggle((toggle) =>
             toggle.setValue(this.notes.useDefault).onChange(async (value) => {
               this.notes.useDefault = value;
               this.notes.syncIntegration();
-              await this.notes.saveData({ useDefault: value });
+              await this.notes.saveOptions();
             }),
           );
         },
+      },
+      {
+        name: "Prefer Calendar Plus daily notes",
+        desc: "Use the primary Calendar Plus folder even when Daily Notes or Periodic Notes is enabled. Reopen the timeline to switch folders.",
+        render: (setting: Setting) =>
+          setting.addToggle((toggle) =>
+            toggle
+              .setValue(this.notes.preferCalendar)
+              .onChange(async (value) => {
+                this.notes.preferCalendar = value;
+                await this.notes.saveOptions();
+              }),
+          ),
       },
     ];
   }
@@ -190,6 +367,7 @@ class Feed extends ItemView {
   constructor(
     leaf: WorkspaceLeaf,
     private goToday: () => Promise<void>,
+    private source: () => DailySource | undefined,
   ) {
     super(leaf);
   }
@@ -298,16 +476,21 @@ class Feed extends ItemView {
     await this.clearEditors();
   }
 
-  async top(todayFile?: TFile) {
+  async top(todayFile?: TFile, source = this.source()) {
     const generation = ++this.generation;
     await this.clearEditors();
     if (generation !== this.generation) return;
     this.contentEl.scrollTop = 0;
-    if (!appHasDailyNotesPluginLoaded()) {
-      new Notice("Enable Daily Notes or Periodic Notes first.");
+    if (!source) {
+      new Notice(
+        "Check your daily note source in Continuous Daily Notes settings.",
+      );
       return;
     }
-    const { folder, format = "YYYY-MM-DD" } = getDailyNoteSettings();
+    const { folder } = source;
+    const format = source.calendar
+      ? source.format.replace(/\[\.md\]$/, "")
+      : source.format;
     const root =
       folder && folder !== "/"
         ? this.app.vault.getFolderByPath(normalizePath(folder))

@@ -1,5 +1,10 @@
 # Continuous Daily Notes
 
+> **Experimental Calendar Plus branch**
+> This integration has passed automated tests but still needs testing in Obsidian. The Community Plugins listing and release ZIP install the stable version without these changes.
+>
+> To try it, clone this branch or include it when forking. With Node 24, run `npm ci`, `npm test`, then `npm run build`. Copy `main.js`, `manifest.json` and `styles.css` into `.obsidian/plugins/continuous-daily-notes/` in a test vault. Restart Obsidian, enable both plugins and follow the [Calendar Plus setup](#calendar-plus).
+
 Open today's note in Obsidian, then scroll down to yesterday and earlier days. Edit any entry in Live Preview without leaving the timeline. Each day stays in its own Markdown file.
 
 [**View on Obsidian Community**](https://community.obsidian.md/plugins/continuous-daily-notes) · [**Download ZIP**](https://github.com/raveeshbhalla/continuous-daily-notes/releases/latest/download/continuous-daily-notes.zip) · [Installation](#install)
@@ -14,7 +19,7 @@ Requires Obsidian 1.7.2 or later. The plugin uses your Daily Notes shortcut and 
 
 1. Open the [Obsidian Community listing](https://community.obsidian.md/plugins/continuous-daily-notes) and select **Add to Obsidian**. If the button is disabled, use the [ZIP instructions](#install-from-a-zip) below.
 2. In Obsidian, select **Install**, then **Enable**.
-3. In **Settings → Core plugins**, enable **Daily notes**. Check your daily note folder, date format and optional template. If you use Periodic Notes with daily notes enabled, the timeline uses those settings.
+3. Enable **Daily notes** under **Settings → Core plugins**, or use Calendar Plus as described below. Check your daily note folder, date format and optional template. If you use Periodic Notes with daily notes enabled, the timeline uses those settings.
 4. Run **Continuous Daily Notes: Open at today** from the command palette.
 
 ### Install from a ZIP
@@ -30,6 +35,12 @@ If you already use [BRAT](https://github.com/TfTHacker/obsidian42-brat), add `ra
 - **Jump to today** with your usual Daily Notes shortcut, calendar button or **Daily notes: Open today's daily note** command. The plugin creates today's note if needed and skips missing dates as you scroll back.
 - **Edit in place** by clicking in any note. Obsidian autosaves each file. Click a chevron to fold a heading or a date to open that file in its own tab.
 - **Keep the original Daily Notes view** by turning off **Use continuous view as default daily notes view** in the plugin settings. The standalone **Open at today** command still opens the timeline.
+
+### Calendar Plus
+
+With primary daily notes enabled in Calendar Plus, **Open at today** uses its settings automatically when core Daily Notes and Periodic Notes daily notes are off. If you use both, turn on **Settings → Continuous Daily Notes → Prefer Calendar Plus daily notes** to use its folder and date format. Calendar Plus handles creation and templates.
+
+With the default view enabled, a plain click on a matching Calendar Plus day starts the timeline at that date. Modifier clicks, second daily notes and other periods keep their Calendar Plus behavior. If the calendar was open when you enabled this plugin, close and reopen its panel to connect date clicks.
 
 ![Daily notes with a greenhouse update and folded headings for the seed swap and orchard](./preview.png)
 

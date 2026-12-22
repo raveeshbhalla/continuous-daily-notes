@@ -117,3 +117,56 @@ export function* dailyCandidates<T>(
   }
   yield* walk(root, format.split("/").length - 1);
 }
+
+export type DailySource = { folder: string; format: string; calendar: boolean };
+
+export function dailySource(
+  standard: { folder?: string; format?: string } | undefined,
+  daily: unknown,
+  preferCalendar: boolean,
+): DailySource | undefined {
+  if (
+    (!standard || preferCalendar) &&
+    typeof daily === "object" &&
+    daily !== null &&
+    "enabled" in daily &&
+    daily.enabled === true &&
+    "folder" in daily &&
+    typeof daily.folder === "string" &&
+    "format" in daily &&
+    typeof daily.format === "string"
+  ) {
+    return {
+      folder: daily.folder,
+      format: daily.format || "YYYY-MM-DD",
+      calendar: true,
+    };
+  }
+  if (preferCalendar || !standard) return;
+  return {
+    folder: standard.folder || "",
+    format: standard.format || "YYYY-MM-DD",
+    calendar: false,
+  };
+}
+
+export function plainDayClick(
+  event: Pick<
+    MouseEvent,
+    | "button"
+    | "altKey"
+    | "shiftKey"
+    | "metaKey"
+    | "ctrlKey"
+    | "defaultPrevented"
+  >,
+) {
+  return (
+    event.button === 0 &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.defaultPrevented
+  );
+}
